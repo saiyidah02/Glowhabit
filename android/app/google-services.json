@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "287733589905",
+    "project_id": "glowhabit-69467",
+    "storage_bucket": "glowhabit-69467.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:287733589905:android:16355a7228dc5dc2891c30",
+        "android_client_info": {
+          "package_name": "com.example.glowhabit"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "287733589905-1jdru72jmkfjsl711guqs79k0p3555dm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.glowhabit",
+            "certificate_hash": "4b9db619a0e389d817ba79c55728d5ccf264cd49"
+          }
+        },
+        {
+          "client_id": "287733589905-re9ndljr15jq5rava06ogdvb7j9oshha.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6ytzRbrm4HpHm7DNQCg3lhhI5rhTu_IU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "287733589905-re9ndljr15jq5rava06ogdvb7j9oshha.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

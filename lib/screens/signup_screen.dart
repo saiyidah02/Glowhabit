@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -12,6 +13,31 @@ class _SignupScreenState extends State<SignupScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
+  bool _isGoogleLoading = false;
+
+Future<void> _handleGoogleSignIn() async {
+  setState(() => _isGoogleLoading = true);
+
+  try {
+    await AuthService().signInWithGoogle();
+
+    if (!mounted) return;
+
+    Navigator.pop(context, true);
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Google Sign-In failed: $e'),
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() => _isGoogleLoading = false);
+    }
+  }
+}
 
   @override
   void dispose() {
@@ -204,8 +230,9 @@ class _SignupScreenState extends State<SignupScreen> {
                         width: double.infinity,
                         height: 48,
                         child: OutlinedButton(
-                          onPressed: () =>
-                              _showNotConfiguredMessage('Google sign-in'),
+                          onPressed: _isGoogleLoading
+    ? null
+    : _handleGoogleSignIn,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF222222),
                             side: const BorderSide(color: Color(0xFFD0D0D0)),

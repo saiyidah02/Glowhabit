@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../services/auth_service.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -15,6 +15,32 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
+
+bool _isGoogleLoading = false;
+
+Future<void> _handleGoogleSignIn() async {
+  setState(() => _isGoogleLoading = true);
+
+  try {
+    await AuthService().signInWithGoogle();
+
+    if (!mounted) return;
+
+    widget.onLogin();
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Google Sign-In failed: $e'),
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() => _isGoogleLoading = false);
+    }
+  }
+}
 
   @override
   void dispose() {
@@ -206,8 +232,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         width: double.infinity,
                         height: 48,
                         child: OutlinedButton(
-                          onPressed: () =>
-                              _showNotConfiguredMessage('Google sign-in'),
+                          onPressed: _isGoogleLoading
+      ? null
+      : _handleGoogleSignIn,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: const Color(0xFF222222),
                             side: const BorderSide(color: Color(0xFFD0D0D0)),
@@ -235,14 +262,20 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: TextStyle(color: Color(0xFF777777)),
                             ),
                             TextButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => const SignupScreen(),
-                                  ),
-                                );
-                              },
+                             onPressed: () async {
+  final success = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(
+      builder: (context) => const SignupScreen(),
+    ),
+  );
+
+  if (!mounted) return;
+
+  if (success == true) {
+    widget.onLogin();
+  }
+},
                               style: TextButton.styleFrom(
                                 foregroundColor: const Color(0xFF321A45),
                                 padding: EdgeInsets.zero,
