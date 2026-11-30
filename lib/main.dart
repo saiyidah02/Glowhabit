@@ -40,7 +40,8 @@ class GlowHabitApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
       ),
-      home: const SplashScreen(),
+      // home: const SplashScreen(),
+      home: const ProfileScreen(),
     );
   }
 }
@@ -79,11 +80,11 @@ class SplashScreen extends StatelessWidget {
                   width: 120,
                   height: 120,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF3F2668).withOpacity(0.8),
+                    color: const Color(0xFF3F2668).withValues(alpha: 0.8),
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFFFFD700).withOpacity(0.2),
+                        color: const Color(0xFFFFD700).withValues(alpha: 0.2),
                         blurRadius: 30,
                         spreadRadius: 5,
                       ),
@@ -195,6 +196,9 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
     const DailyDiaryScreen(),
     const SmartQuizScreen(),
     const ProScreen(),
+
+    // const DiagnosticResultPlaceholder(),
+    const ProfileScreen(),
   ];
 
   @override
@@ -243,6 +247,25 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
   }
 }
 
+// TEMPORARY -------------------------------
+class DiagnosticResultPlaceholder extends StatelessWidget {
+  const DiagnosticResultPlaceholder({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: Color(0xFF170D28),
+      body: Center(
+        child: Text(
+          'Diagnostic Result',
+          style: TextStyle(color: Colors.white),
+        ),
+      ),
+    );
+  }
+}
+
+
 // ==========================================
 // 03. HOME DASHBOARD SCREEN
 // ==========================================
@@ -286,7 +309,7 @@ class HomeDashboardScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xFF261845),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.amber.withOpacity(0.3)),
+              border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
             ),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -398,7 +421,7 @@ class VanityShelfScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF23143E),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withOpacity(0.4)),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -407,7 +430,7 @@ class VanityShelfScreen extends StatelessWidget {
             width: 50,
             height: 50,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.2),
+              color: color.withValues(alpha: 0.2),
               shape: BoxShape.circle,
             ),
             child: Icon(Icons.spa, color: color, size: 28),
