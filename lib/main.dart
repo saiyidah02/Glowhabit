@@ -40,8 +40,7 @@ class GlowHabitApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
       ),
-      // home: const SplashScreen(),
-      home: const ProfileScreen(),
+      home: const SplashScreen(),
     );
   }
 }
@@ -196,8 +195,7 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
     const DailyDiaryScreen(),
     const SmartQuizScreen(),
     const ProScreen(),
-
-    // const DiagnosticResultPlaceholder(),
+    const DiagnosticResultPlaceholder(),
     const ProfileScreen(),
   ];
 

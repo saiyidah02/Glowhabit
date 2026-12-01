@@ -19,6 +19,7 @@ class _LoginScreenState extends State<LoginScreen> {
 bool _isGoogleLoading = false;
 
 Future<void> _handleGoogleSignIn() async {
+  debugPrint('Google button clicked');
   setState(() => _isGoogleLoading = true);
 
   try {
@@ -232,7 +233,7 @@ Future<void> _handleGoogleSignIn() async {
                         width: double.infinity,
                         height: 48,
                         child: OutlinedButton(
-                          onPressed: _isGoogleLoading
+  onPressed: _isGoogleLoading
       ? null
       : _handleGoogleSignIn,
                           style: OutlinedButton.styleFrom(
