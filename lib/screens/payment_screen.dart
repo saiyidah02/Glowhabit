@@ -5,15 +5,6 @@ import 'package:provider/provider.dart';
 import '../provider/subscription_provider.dart';
 // import 'pro_screen.dart';
 
-// ======================================================
-// GLOWHABIT PRO PAYMENT SCREEN
-//
-// This page displays the checkout interface.
-//
-// IMPORTANT:
-// This is a payment simulation for the group project.
-// It does not process actual bank or card transactions.
-// ======================================================
 
 class PaymentScreen extends StatefulWidget {
   const PaymentScreen({super.key});
@@ -25,32 +16,12 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
 
-  // ====================================================
-  // 1. COLOUR SETTINGS
-  // Change these colours to modify the UI appearance.
-  // ====================================================
-
   static const Color darkPurple = Color(0xFF1E1236);
-  static const Color purple = Color(0xFF321A5E);
+  // static const Color purple = Color(0xFF321A5E);
   static const Color gold = Color(0xFFE6C36B);
   static const Color lightGold = Color(0xFFFFE6A3);
 
-
-  // ====================================================
-  // 2. PAYMENT METHOD
-  //
-  // The default payment method is Debit/Credit Card.
-  // Add more methods here if needed.
-  // ====================================================
-
   String selectedPayment = 'Debit/Credit Card';
-
-
-  // ====================================================
-  // 3. PAYMENT METHOD SELECTION
-  //
-  // Users can choose their preferred payment method.
-  // ====================================================
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +30,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
       backgroundColor: const Color(0xFF170D28),
 
-      // TOP APP BAR
       appBar: AppBar(
         title: const Text('Checkout'),
 
@@ -80,10 +50,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
 
             children: [
-
-              // ==========================================
-              // 4. PAGE TITLE
-              // ==========================================
 
               const Text(
                 'Subscribe to GlowHabit Pro',
@@ -107,13 +73,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
               ),
 
               const SizedBox(height: 25),
-
-
-              // ==========================================
-              // 5. SUBSCRIPTION SUMMARY CARD
-              //
-              // Change the price here if necessary.
-              // ==========================================
 
               Container(
 
@@ -188,7 +147,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
                     const SizedBox(height: 12),
 
-                    // TOTAL PRICE
+                    // total price
                     const Row(
                       mainAxisAlignment:
                           MainAxisAlignment.spaceBetween,
@@ -221,11 +180,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
               const SizedBox(height: 30),
 
-
-              // ==========================================
-              // 6. PAYMENT METHOD TITLE
-              // ==========================================
-
               const Text(
                 'Payment Method',
 
@@ -237,13 +191,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
               ),
 
               const SizedBox(height: 15),
-
-
-              // ==========================================
-              // 7. PAYMENT OPTIONS
-              //
-              // Change the labels or add more options here.
-              // ==========================================
 
               _paymentOption(
                 title: 'Debit/Credit Card',
@@ -265,11 +212,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
               const SizedBox(height: 25),
 
-
-              // ==========================================
-              // 8. PAYMENT DISCLAIMER
-              // ==========================================
-
               const Text(
                 'This checkout is a demonstration interface. '
                 'No actual payment or financial information '
@@ -285,14 +227,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
               ),
 
               const SizedBox(height: 22),
-
-
-              // ==========================================
-              // 9. CONFIRM SUBSCRIPTION BUTTON
-              //
-              // Calls Provider to simulate successful
-              // subscription activation.
-              // ==========================================
 
               SizedBox(
 
@@ -335,13 +269,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 
-
-  // ====================================================
-  // 10. PAYMENT OPTION WIDGET
-  //
-  // Reusable widget for displaying payment methods.
-  // ====================================================
-
   Widget _paymentOption({
 
     required String title,
@@ -350,14 +277,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   }) {
 
-    // Check whether this option is selected.
     final isSelected = selectedPayment == title;
 
     return GestureDetector(
 
       onTap: () {
 
-        // Update the selected payment method.
         setState(() {
           selectedPayment = title;
         });
@@ -446,12 +371,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 
-
-  // ====================================================
-  // 11. SUBSCRIPTION SUMMARY ROW
-  // Reusable feature display.
-  // ====================================================
-
   static Widget _summaryRow(String title) {
 
     return Padding(
@@ -485,17 +404,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 
-
-  // ====================================================
-  // 12. CONFIRM SUBSCRIPTION
-  //
-  // Simulates successful payment.
-  // Does NOT charge the selected payment method.
-  // ====================================================
-
   void _confirmSubscription() {
 
-    // Ask the user to confirm before activating Pro.
     showDialog(
 
       context: context,
@@ -516,7 +426,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
           actions: [
 
-            // CANCEL BUTTON
+            // cancel button
             TextButton(
 
               onPressed: () {
@@ -526,7 +436,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               child: const Text('Cancel'),
             ),
 
-            // CONFIRM BUTTON
+            // confirm button
             ElevatedButton(
 
               onPressed: () {
@@ -536,13 +446,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     .read<SubscriptionProvider>()
                     .activateDemoSubscription();
 
-                // Close confirmation dialog.
                 Navigator.pop(dialogContext);
 
-                // Return to the Pro screen.
                 Navigator.pop(context);
 
-                // Show successful activation message.
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text(

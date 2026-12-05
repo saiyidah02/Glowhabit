@@ -1,12 +1,13 @@
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:glowhabit/screens/diagnostic_history_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../provider/subscription_provider.dart';
 import 'pro_screen.dart';
 import 'edit_profile_screen.dart';
+import 'diagnostic_history_screen.dart';
+import 'settings_screen.dart';
 
 
 class ProfileScreen extends StatelessWidget {
@@ -307,10 +308,12 @@ class ProfileScreen extends StatelessWidget {
 
               onTap: () {
 
-                _openPlaceholder(
+                Navigator.push(
                   context,
-                  'Settings',
-                  'Manage your account and application settings.',
+                  MaterialPageRoute(
+                    builder: (context) =>
+                        const SettingsScreen(),
+                  ),
                 );
               },
             ),
@@ -466,50 +469,50 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  static void _openPlaceholder(
-    BuildContext context,
-    String title,
-    String description,
-  ) {
+  // static void _openPlaceholder(
+  //   BuildContext context,
+  //   String title,
+  //   String description,
+  // ) {
 
-    Navigator.push(
+  //   Navigator.push(
 
-      context,
+  //     context,
 
-      MaterialPageRoute(
+  //     MaterialPageRoute(
 
-        builder: (_) => Scaffold(
+  //       builder: (_) => Scaffold(
 
-          backgroundColor: background,
+  //         backgroundColor: background,
 
-          appBar: AppBar(
-            title: Text(title),
-            backgroundColor: purple,
-            foregroundColor: Colors.white,
-          ),
+  //         appBar: AppBar(
+  //           title: Text(title),
+  //           backgroundColor: purple,
+  //           foregroundColor: Colors.white,
+  //         ),
 
-          body: Center(
+  //         body: Center(
 
-            child: Padding(
+  //           child: Padding(
 
-              padding: const EdgeInsets.all(25),
+  //             padding: const EdgeInsets.all(25),
 
-              child: Text(
-                description,
+  //             child: Text(
+  //               description,
 
-                textAlign: TextAlign.center,
+  //               textAlign: TextAlign.center,
 
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 15,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  //               style: const TextStyle(
+  //                 color: Colors.white70,
+  //                 fontSize: 15,
+  //               ),
+  //             ),
+  //           ),
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Future<void> _confirmLogout(
     BuildContext context,
