@@ -189,15 +189,49 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
     _currentIndex = widget.initialIndex;
   }
 
-  final List<Widget> _screens = [
+  late final List<Widget> _screens = [
+
     const HomeDashboardScreen(),
     const VanityShelfScreen(),
     const DailyDiaryScreen(),
     const SmartQuizScreen(),
     const ProScreen(),
     const DiagnosticResultPlaceholder(),
-    const ProfileScreen(),
+
+    ProfileScreen(
+      onLogout: _handleLogout,
+    ),
+
   ];
+
+  void _handleLogout() {
+
+    Navigator.pushAndRemoveUntil(
+
+      context,
+
+      MaterialPageRoute(
+
+        builder: (context) => LoginScreen(
+
+          onLogin: () {
+
+            Navigator.pushReplacement(
+
+              context,
+
+              MaterialPageRoute(
+                builder: (context) =>
+                    const JourneyHubScreen(initialIndex: 0),
+              ),
+            );
+          },
+        ),
+      ),
+
+      (route) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

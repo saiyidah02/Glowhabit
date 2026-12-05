@@ -312,12 +312,13 @@ class ProfileScreen extends StatelessWidget {
                   context,
                   MaterialPageRoute(
                     builder: (context) =>
-                        const SettingsScreen(),
+                        SettingsScreen(
+                          onLogout: onLogout,
+                        ),
                   ),
                 );
               },
             ),
-
 
             const SizedBox(height: 20),
 
@@ -532,7 +533,6 @@ class ProfileScreen extends StatelessWidget {
 
         actions: [
 
-          // CANCEL LOGOUT
           TextButton(
 
             onPressed: () {
@@ -543,7 +543,6 @@ class ProfileScreen extends StatelessWidget {
           ),
 
 
-          // CONFIRM LOGOUT
           ElevatedButton(
 
             onPressed: () {
@@ -562,11 +561,8 @@ class ProfileScreen extends StatelessWidget {
 
     try {
 
-      // sign out from Firebase Authentication
       await FirebaseAuth.instance.signOut();
 
-
-      // check whether the widget is still active
       if (!context.mounted) return;
 
 

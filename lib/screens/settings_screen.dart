@@ -326,20 +326,14 @@ static void _showInformationDialog(
   );
 }
 
+  // logout
+  Future<void> _confirmLogout(BuildContext context) async {
 
-  Future<void> _confirmLogout(
-    BuildContext context,
-  ) async {
-
-    // Ask for confirmation before signing out.
     final bool? confirm = await showDialog<bool>(
-
       context: context,
-
       builder: (dialogContext) {
 
         return AlertDialog(
-
           title: const Text('Log Out?'),
 
           content: const Text(
@@ -366,9 +360,7 @@ static void _showInformationDialog(
       },
     );
 
-
     if (confirm != true) return;
-
 
     try {
 
@@ -382,8 +374,12 @@ static void _showInformationDialog(
 
       } else {
 
-        Navigator.of(context).popUntil(
-          (route) => route.isFirst,
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Login navigation is not connected. Check Profile and main.dart.',
+            ),
+          ),
         );
       }
 
