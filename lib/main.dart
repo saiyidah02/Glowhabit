@@ -6,10 +6,11 @@ import 'package:provider/provider.dart';
 import 'provider/subscription_provider.dart';
 import 'provider/vanity_shelf_provider.dart';
 import 'widgets/vanity_expiry_notice.dart';
-import 'screens/login_screen.dart';
+import 'screens/signup_screen.dart';
 import 'screens/pro_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/vanity_shelf_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 
 void main() async {
@@ -130,17 +131,17 @@ class SplashScreen extends StatelessWidget {
                   height: 54,
                   child: ElevatedButton(
                     onPressed: () {
-                      Navigator.pushReplacement(
-                        context,
+                      final navigator = Navigator.of(context);
+                      navigator.pushReplacement(
                         MaterialPageRoute(
-                          builder: (context) => LoginScreen(
-                            onLogin: () {
-                              Navigator.pushReplacement(
-                                context,
+                          builder: (context) => SignupScreen(
+                            onAuthenticated: () {
+                              navigator.pushAndRemoveUntil(
                                 MaterialPageRoute(
-                                  builder: (context) =>
+                                  builder: (_) =>
                                       const JourneyHubScreen(initialIndex: 0),
                                 ),
+                                (route) => false,
                               );
                             },
                           ),
@@ -211,30 +212,20 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
   ];
 
   void _handleLogout() {
-
-    Navigator.pushAndRemoveUntil(
-
-      context,
-
+    final navigator = Navigator.of(context);
+    navigator.pushAndRemoveUntil(
       MaterialPageRoute(
-
-        builder: (context) => LoginScreen(
-
-          onLogin: () {
-
-            Navigator.pushReplacement(
-
-              context,
-
+        builder: (context) => SignupScreen(
+          onAuthenticated: () {
+            navigator.pushAndRemoveUntil(
               MaterialPageRoute(
-                builder: (context) =>
-                    const JourneyHubScreen(initialIndex: 0),
+                builder: (_) => const JourneyHubScreen(initialIndex: 0),
               ),
+              (route) => false,
             );
           },
         ),
       ),
-
       (route) => false,
     );
   }
@@ -322,11 +313,11 @@ class HomeDashboardScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Hi, Jamila!',
+                    'Hi, ${FirebaseAuth.instance.currentUser?.displayName?.split(' ').first ?? "User"}!',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
                   SizedBox(height: 4),
