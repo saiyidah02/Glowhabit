@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'provider/subscription_provider.dart';
+import 'provider/vanity_shelf_provider.dart';
+import 'widgets/vanity_expiry_notice.dart';
 import 'screens/login_screen.dart';
 import 'screens/pro_screen.dart';
 import 'screens/profile_screen.dart';
@@ -18,8 +20,11 @@ void main() async {
   );
 
   runApp(
-    ChangeNotifierProvider(
-      create: (context) => SubscriptionProvider(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
+        ChangeNotifierProvider(create: (_) => VanityShelfProvider()),
+      ],
       child: const GlowHabitApp(),
     ),
   );
@@ -192,7 +197,7 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
 
   late final List<Widget> _screens = [
 
-    const HomeDashboardScreen(),
+    HomeDashboardScreen(onViewShelf: () => setState(() => _currentIndex = 1)),
     const VanityShelfScreen(),
     const DailyDiaryScreen(),
     const SmartQuizScreen(),
@@ -303,7 +308,9 @@ class DiagnosticResultPlaceholder extends StatelessWidget {
 // 03. HOME DASHBOARD SCREEN
 // ==========================================
 class HomeDashboardScreen extends StatelessWidget {
-  const HomeDashboardScreen({super.key});
+  const HomeDashboardScreen({super.key, required this.onViewShelf});
+
+  final VoidCallback onViewShelf;
 
   @override
   Widget build(BuildContext context) {
@@ -344,18 +351,11 @@ class HomeDashboardScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
             ),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Icon(Icons.warning_amber, color: Colors.amber, size: 20),
-                    SizedBox(width: 8),
-                    Text('EXPIRING SOON - 38 Days Left', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 13)),
-                  ],
-                ),
-                SizedBox(height: 10),
-                Row(
+                VanityExpiryNotice(onViewShelf: onViewShelf),
+                const Row(
                   children: [
                     Icon(Icons.local_fire_department, color: Colors.orange, size: 20),
                     SizedBox(width: 8),
