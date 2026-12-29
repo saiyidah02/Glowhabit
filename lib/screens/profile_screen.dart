@@ -1,29 +1,64 @@
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../provider/subscription_provider.dart';
+import '../services/user_profile_service.dart';
 import 'pro_screen.dart';
 import 'edit_profile_screen.dart';
 import 'diagnostic_history_screen.dart';
 import 'settings_screen.dart';
 
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
     this.onLogout,
   });
 
-  // login screen after logout.
   final VoidCallback? onLogout;
+
+  @override
+  State<ProfileScreen> createState() =>
+      _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
 
   static const Color background = Color(0xFF170D28);
   static const Color cardColor = Color(0xFF23143E);
-  static const Color purple = Color(0xFF321A5E);
   static const Color accent = Color(0xFFB1A0D8);
   static const Color gold = Color(0xFFFFD700);
+
+  final UserProfileService _userProfileService =
+      UserProfileService();
+
+
+  @override
+  void initState() {
+    super.initState();
+
+    _createUserProfile();
+  }
+
+
+  Future<void> _createUserProfile() async {
+
+    if (FirebaseAuth.instance.currentUser == null) {
+      return;
+    }
+
+    try {
+
+      await _userProfileService.createOrUpdateUserProfile();
+
+    } catch (error) {
+
+      debugPrint('Profile creation error: $error');
+    }
+  }
 
 
   @override
@@ -34,381 +69,409 @@ class ProfileScreen extends StatelessWidget {
     final subscription =
         context.watch<SubscriptionProvider>();
 
-
-    // user's name.
-    // default name if google name is unavailable
-    final String userName =
-        user?.displayName?.trim().isNotEmpty == true
-            ? user!.displayName!
-            : 'GlowHabit User';
-
-
-    // user's email.
-    final String userEmail =
-        user?.email ?? 'No email available';
-
-
     // user has pro membership or not
     final bool isPro = subscription.isPro;
 
 
-    return Scaffold(
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
 
-      backgroundColor: background,
+      stream: user != null
+          ? _userProfileService.getUserProfile()
+          : null,
 
-      body: SafeArea(
+      builder: (context, snapshot) {
 
-        child: ListView(
+        final Map<String, dynamic> profileData =
+            snapshot.data?.data() ?? {};
 
-          padding: const EdgeInsets.symmetric(
-            horizontal: 20,
-            vertical: 22,
-          ),
 
-          children: [
+        // user's name.
+        // default name if google name is unavailable
+        final String firestoreName =
+            profileData['name'] as String? ?? '';
 
-            const Text(
-              'My Profile',
+        final String userName =
+            firestoreName.trim().isNotEmpty
+                ? firestoreName
+                : (user?.displayName?.trim().isNotEmpty == true
+                    ? user!.displayName!
+                    : 'GlowHabit User');
 
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
+
+        // user's email.
+        final String firestoreEmail =
+            profileData['email'] as String? ?? '';
+
+        final String userEmail =
+            firestoreEmail.trim().isNotEmpty
+                ? firestoreEmail
+                : (user?.email ?? 'No email available');
+
+
+        // user's profile picture.
+        final String? photoURL =
+            profileData['photoURL'] as String? ?? user?.photoURL;
+
+
+        return Scaffold(
+
+          backgroundColor: background,
+
+          body: SafeArea(
+
+            child: ListView(
+
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 22,
               ),
-            ),
 
+              children: [
+                
+                Center(
 
-            const SizedBox(height: 28),
+                  child: CircleAvatar(
 
-            // profile pic (default if dont have)
-            Center(
+                    radius: 48,
 
-              child: CircleAvatar(
+                    backgroundColor: const Color(0xFF6B4FA1),
 
-                radius: 48,
+                    backgroundImage:
+                        photoURL != null && photoURL.isNotEmpty
+                            ? NetworkImage(photoURL)
+                            : null,
 
-                backgroundColor: const Color(0xFF6B4FA1),
-
-                backgroundImage:
-                    user?.photoURL != null
-                        ? NetworkImage(user!.photoURL!)
+                    child: photoURL == null || photoURL.isEmpty
+                        ? const Icon(
+                            Icons.person,
+                            color: Colors.white,
+                            size: 50,
+                          )
                         : null,
-
-                child: user?.photoURL == null
-                    ? const Icon(
-                        Icons.person,
-                        color: Colors.white,
-                        size: 50,
-                      )
-                    : null,
-              ),
-            ),
-
-
-            const SizedBox(height: 15),
-
-
-            // username
-            Center(
-
-              child: Text(
-                userName,
-
-                textAlign: TextAlign.center,
-
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-
-
-            const SizedBox(height: 6),
-
-
-            // email
-            Center(
-
-              child: Text(
-                userEmail,
-
-                textAlign: TextAlign.center,
-
-                style: const TextStyle(
-                  color: Colors.white60,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-
-
-            const SizedBox(height: 18),
-
-
-            // membership status
-            Center(
-
-              child: Container(
-
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 9,
-                ),
-
-                decoration: BoxDecoration(
-
-                  color: isPro
-                      ? gold.withValues(alpha: 0.15)
-                      : Colors.white10,
-
-                  borderRadius: BorderRadius.circular(25),
-
-                  border: Border.all(
-                    color: isPro
-                        ? gold
-                        : Colors.white30,
                   ),
                 ),
 
-                child: Row(
 
-                  mainAxisSize: MainAxisSize.min,
+                const SizedBox(height: 15),
 
-                  children: [
 
-                    Icon(
-                      isPro
-                          ? Icons.workspace_premium
-                          : Icons.person_outline,
+                // username
+                Center(
+
+                  child: Text(
+                    userName,
+
+                    textAlign: TextAlign.center,
+
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+
+
+                const SizedBox(height: 6),
+
+
+                // email
+                Center(
+
+                  child: Text(
+                    userEmail,
+
+                    textAlign: TextAlign.center,
+
+                    style: const TextStyle(
+                      color: Colors.white60,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+
+
+                const SizedBox(height: 18),
+
+
+                // membership status
+                Center(
+
+                  child: Container(
+
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 9,
+                    ),
+
+                    decoration: BoxDecoration(
 
                       color: isPro
-                          ? gold
-                          : Colors.white70,
+                          ? gold.withValues(alpha: 0.15)
+                          : Colors.white10,
 
-                      size: 17,
-                    ),
+                      borderRadius: BorderRadius.circular(25),
 
-                    const SizedBox(width: 8),
-
-                    Text(
-                      isPro
-                          ? 'GLOWHABIT PRO MEMBER'
-                          : 'FREE MEMBER',
-
-                      style: TextStyle(
+                      border: Border.all(
                         color: isPro
                             ? gold
-                            : Colors.white70,
-
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
+                            : Colors.white30,
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
 
+                    child: Row(
 
-            const SizedBox(height: 30),
+                      mainAxisSize: MainAxisSize.min,
 
+                      children: [
 
-            // menu
-            const Text(
-              'ACCOUNT',
+                        Icon(
+                          isPro
+                              ? Icons.workspace_premium
+                              : Icons.person_outline,
 
-              style: TextStyle(
-                color: accent,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.5,
-              ),
-            ),
+                          color: isPro
+                              ? gold
+                              : Colors.white70,
 
-
-            const SizedBox(height: 12),
-
-
-            // pro status menu
-            _buildMenuTile(
-
-              icon: Icons.workspace_premium_outlined,
-
-              title: 'Pro Status',
-
-              subtitle: isPro
-                  ? 'Your Pro membership is active'
-                  : 'Upgrade to GlowHabit Pro',
-
-              onTap: () {
-
-                // nav to pro screen
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ProScreen(),
-                  ),
-                );
-              },
-            ),
-
-
-            // edit profile
-            _buildMenuTile(
-
-              icon: Icons.edit_outlined,
-
-              title: 'Edit Profile',
-
-              subtitle: 'Update your personal information',
-
-              onTap: () {
-                
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const EditProfileScreen(),
-                  ),
-                );
-              },
-            ),
-
-            // diagnostic history
-            _buildMenuTile(
-
-              icon: Icons.history,
-
-              title: 'Diagnostic History',
-
-              subtitle: 'View your previous skin analysis',
-
-              onTap: () {
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const DiagnosticHistoryScreen(),
-                  ),
-                );
-              },
-            ),
-
-
-            // settings
-            _buildMenuTile(
-
-              icon: Icons.settings_outlined,
-
-              title: 'Settings',
-
-              subtitle: 'Manage your application settings',
-
-              onTap: () {
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        SettingsScreen(
-                          onLogout: onLogout,
+                          size: 17,
                         ),
+
+                        const SizedBox(width: 8),
+
+                        Text(
+                          isPro
+                              ? 'GLOWHABIT PRO MEMBER'
+                              : 'FREE MEMBER',
+
+                          style: TextStyle(
+                            color: isPro
+                                ? gold
+                                : Colors.white70,
+
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                );
-              },
-            ),
-
-            const SizedBox(height: 20),
-
-
-            // logout button
-            const Text(
-              'ACCOUNT ACCESS',
-
-              style: TextStyle(
-                color: accent,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.5,
-              ),
-            ),
-
-
-            const SizedBox(height: 12),
-
-
-            Container(
-
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(14),
-              ),
-
-              child: ListTile(
-
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 5,
                 ),
 
-                leading: const Icon(
-                  Icons.logout,
-                  color: Colors.redAccent,
-                ),
 
-                title: const Text(
-                  'Log Out',
+                const SizedBox(height: 30),
+
+
+                // menu
+                const Text(
+                  'ACCOUNT',
 
                   style: TextStyle(
-                    color: Colors.redAccent,
+                    color: accent,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
+                    letterSpacing: 1.5,
                   ),
                 ),
 
-                subtitle: const Text(
-                  'Sign out from your account',
+
+                const SizedBox(height: 12),
+
+
+                // pro status menu
+                _buildMenuTile(
+
+                  icon: Icons.workspace_premium_outlined,
+
+                  title: 'Pro Status',
+
+                  subtitle: isPro
+                      ? 'Your Pro membership is active'
+                      : 'Upgrade to GlowHabit Pro',
+
+                  onTap: () {
+
+                    // nav to pro screen
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ProScreen(),
+                      ),
+                    );
+                  },
+                ),
+
+
+                // edit profile
+                _buildMenuTile(
+
+                  icon: Icons.edit_outlined,
+
+                  title: 'Edit Profile',
+
+                  subtitle: 'Update your personal information',
+
+                  onTap: () async {
+
+                    // Open Edit Profile and wait for the result.
+                    final bool? updated = await Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute<bool>(
+                        builder: (_) => const EditProfileScreen(),
+                      ),
+                    );
+
+                    // Refresh Firebase user information if changes were saved.
+                    if (updated == true && mounted) {
+
+                      await FirebaseAuth.instance.currentUser?.reload();
+
+                      if (!mounted) return;
+
+                      // Rebuild Profile Screen with updated information.
+                      setState(() {});
+
+                    }
+                  },
+                ),
+
+                // diagnostic history
+                _buildMenuTile(
+
+                  icon: Icons.history,
+
+                  title: 'Diagnostic History',
+
+                  subtitle: 'View your previous skin analysis',
+
+                  onTap: () {
+
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const DiagnosticHistoryScreen(),
+                      ),
+                    );
+                  },
+                ),
+
+
+                // settings
+                _buildMenuTile(
+
+                  icon: Icons.settings_outlined,
+
+                  title: 'Settings',
+
+                  subtitle: 'Manage your application settings',
+
+                  onTap: () {
+
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            SettingsScreen(
+                              onLogout: widget.onLogout,
+                            ),
+                      ),
+                    );
+                  },
+                ),
+
+                const SizedBox(height: 20),
+
+
+                // logout button
+                const Text(
+                  'ACCOUNT ACCESS',
 
                   style: TextStyle(
-                    color: Colors.white54,
-                    fontSize: 11,
+                    color: accent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.5,
                   ),
                 ),
 
-                trailing: const Icon(
-                  Icons.chevron_right,
-                  color: Colors.white54,
+
+                const SizedBox(height: 12),
+
+
+                Container(
+
+                  decoration: BoxDecoration(
+                    color: cardColor,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+
+                  child: ListTile(
+
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 5,
+                    ),
+
+                    leading: const Icon(
+                      Icons.logout,
+                      color: Colors.redAccent,
+                    ),
+
+                    title: const Text(
+                      'Log Out',
+
+                      style: TextStyle(
+                        color: Colors.redAccent,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    subtitle: const Text(
+                      'Sign out from your account',
+
+                      style: TextStyle(
+                        color: Colors.white54,
+                        fontSize: 11,
+                      ),
+                    ),
+
+                    trailing: const Icon(
+                      Icons.chevron_right,
+                      color: Colors.white54,
+                    ),
+
+                    onTap: () {
+                      _confirmLogout(context);
+                      
+                    },
+                  ),
                 ),
 
-                onTap: () {
-                  _confirmLogout(context);
-                  
-                },
-              ),
-            ),
 
+                const SizedBox(height: 25),
 
-            const SizedBox(height: 25),
+                const Center(
 
-            const Center(
+                  child: Text(
+                    'GlowHabit | Skincare Tracker & Analysis Hub',
 
-              child: Text(
-                'GlowHabit | Skincare Tracker & Analysis Hub',
+                    textAlign: TextAlign.center,
 
-                textAlign: TextAlign.center,
-
-                style: TextStyle(
-                  color: Colors.white38,
-                  fontSize: 10,
+                    style: TextStyle(
+                      color: Colors.white38,
+                      fontSize: 10,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
+
 
   static Widget _buildMenuTile({
 
@@ -515,6 +578,7 @@ class ProfileScreen extends StatelessWidget {
   //   );
   // }
 
+
   Future<void> _confirmLogout(
     BuildContext context,
   ) async {
@@ -566,9 +630,9 @@ class ProfileScreen extends StatelessWidget {
       if (!context.mounted) return;
 
 
-      if (onLogout != null) {
+      if (widget.onLogout != null) {
 
-        onLogout!();
+        widget.onLogout!();
 
       } else {
 

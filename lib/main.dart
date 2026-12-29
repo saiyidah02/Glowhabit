@@ -233,23 +233,25 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      
       appBar: AppBar(
         backgroundColor: const Color(0xFF1E1236),
         foregroundColor: Colors.white,
-        // title: Text('CSC661 Journey: Screen ${_currentIndex + 3} of 9'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Restart Splash',
-            onPressed: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const SplashScreen()),
-              );
-            },
-          ),
-        ],
+
+        title: _currentIndex == 6
+            ? const Text(
+                'My Profile',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                ),
+              )
+            : null,
+
+        actions: [],
       ),
+
       body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex >= _screens.length ? 0 : _currentIndex,

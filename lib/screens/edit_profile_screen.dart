@@ -31,7 +31,6 @@ class _EditProfileScreenState
 
     final user = FirebaseAuth.instance.currentUser;
 
-    // Display the existing Firebase user name.
     _nameController = TextEditingController(
       text: user?.displayName ?? '',
     );
