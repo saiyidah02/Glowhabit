@@ -1,4 +1,4 @@
-name: glowhabit
+﻿name: glowhabit
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -41,7 +41,6 @@ dependencies:
   flutter_local_notifications: ^19.5.0
   timezone: ^0.10.1
   google_sign_in: ^7.2.0
-  cloud_firestore: ^7.3.0
 
 dev_dependencies:
   flutter_test:
