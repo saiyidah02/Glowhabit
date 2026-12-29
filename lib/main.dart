@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +14,8 @@ import 'provider/skin_analysis_provider.dart';
 import 'screens/skin_quiz_screen.dart';
 import 'screens/skin_result_screen.dart';
 import 'screens/home_screen.dart';
+import 'services/auth_service.dart';
+import 'services/user_profile_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,24 +24,75 @@ void main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
-  runApp(
-    MultiProvider(
-  providers: [
-    ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
-    ChangeNotifierProvider(create: (_) => VanityShelfProvider()),
-    ChangeNotifierProvider(create: (_) => SkinAnalysisProvider()),
-  ],
-  child: const GlowHabitApp(),
-),
-  );
+  runApp(const GlowHabitApp());
 }
 
-class GlowHabitApp extends StatelessWidget {
+// The Firebase session is the single source of truth for navigation.
+// A new Navigator + a new provider scope are created when accounts change.
+class GlowHabitApp extends StatefulWidget {
   const GlowHabitApp({super.key});
 
   @override
+  State<GlowHabitApp> createState() => _GlowHabitAppState();
+}
+
+class _GlowHabitAppState extends State<GlowHabitApp> {
+  late Stream<User?> _authStream = FirebaseAuth.instance.authStateChanges();
+
+  @override
   Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: _authStream,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return _buildApp(
+            key: const ValueKey('auth-error'),
+            home: SplashScreen(
+              message: 'Unable to check your session.',
+              onRetry: () => setState(() {
+                _authStream = FirebaseAuth.instance.authStateChanges();
+              }),
+            ),
+          );
+        }
+
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return _buildApp(
+            key: const ValueKey('auth-loading'),
+            home: const SplashScreen(),
+          );
+        }
+
+        final user = snapshot.data;
+
+        if (user == null) {
+          return _buildApp(
+            key: const ValueKey('signed-out'),
+            home: const SignupScreen(),
+          );
+        }
+
+        // Disposing this scope at logout prevents the next account from
+        // inheriting the previous account's in-memory state.
+        return MultiProvider(
+          key: ValueKey('account-${user.uid}'),
+          providers: [
+            ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
+            ChangeNotifierProvider(create: (_) => VanityShelfProvider()),
+            ChangeNotifierProvider(create: (_) => SkinAnalysisProvider()),
+          ],
+          child: _buildApp(
+            key: ValueKey('navigator-${user.uid}'),
+            home: _AuthenticatedHome(key: ValueKey(user.uid)),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildApp({required Key key, required Widget home}) {
     return MaterialApp(
+      key: key,
       debugShowCheckedModeBanner: false,
       title: 'GlowHabit',
       theme: ThemeData(
@@ -49,16 +103,88 @@ class GlowHabitApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
       ),
-      home: const SplashScreen(),
+      home: home,
+    );
+  }
+}
+
+// Prepare the Firestore user document once per signed-in session.
+// Existing profiles are not overwritten.
+class _AuthenticatedHome extends StatefulWidget {
+  const _AuthenticatedHome({super.key});
+
+  @override
+  State<_AuthenticatedHome> createState() => _AuthenticatedHomeState();
+}
+
+class _AuthenticatedHomeState extends State<_AuthenticatedHome> {
+  late Future<void> _profileFuture;
+  bool _isSigningOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _profileFuture = UserProfileService().createOrUpdateUserProfile();
+  }
+
+  Future<void> _signOut() async {
+    if (_isSigningOut) return;
+    setState(() => _isSigningOut = true);
+    try {
+      await AuthService().signOut();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to log out. Please try again.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSigningOut = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<void>(
+      future: _profileFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const SplashScreen(message: 'Getting your glow ready…');
+        }
+        if (snapshot.hasError) {
+          return SplashScreen(
+            message: 'Unable to load your profile. Check your connection.',
+            onRetry: _isSigningOut
+                ? null
+                : () => setState(() {
+                      _profileFuture =
+                          UserProfileService().createOrUpdateUserProfile();
+                    }),
+            onLogout: _isSigningOut ? null : _signOut,
+            isBusy: _isSigningOut,
+          );
+        }
+        return const JourneyHubScreen(initialIndex: 0);
+      },
     );
   }
 }
 
 // ==========================================
-// 01. SPLASH SCREEN
+// 01. SPLASH SCREEN (session/profile loading)
 // ==========================================
 class SplashScreen extends StatelessWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({
+    super.key,
+    this.message = 'Checking your session…',
+    this.onRetry,
+    this.onLogout,
+    this.isBusy = false,
+  });
+
+  final String message;
+  final VoidCallback? onRetry;
+  final VoidCallback? onLogout;
+  final bool isBusy;
 
   @override
   Widget build(BuildContext context) {
@@ -77,99 +203,89 @@ class SplashScreen extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Spacer(),
-                // Glowing Sparkle Icon Container
-                Container(
-                  width: 120,
-                  height: 120,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF3F2668).withValues(alpha: 0.8),
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFFFD700).withValues(alpha: 0.2),
-                        blurRadius: 30,
-                        spreadRadius: 5,
-                      ),
-                    ],
-                  ),
-                  child: const Center(
-                    child: Icon(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 120,
+                    height: 120,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3F2668).withValues(alpha: 0.8),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFFFD700).withValues(alpha: 0.2),
+                          blurRadius: 30,
+                          spreadRadius: 5,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
                       Icons.auto_awesome,
                       size: 64,
                       color: Color(0xFFFFD700),
                     ),
                   ),
-                ),
-                const SizedBox(height: 32),
-                const Text(
-                  'GlowHabit',
-                  style: TextStyle(
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  'Skincare Tracker\n& Analysis Hub',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: Color(0xFFD0C4E8),
-                    height: 1.4,
-                  ),
-                ),
-                const Spacer(),
-                // Get Started Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 54,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      final navigator = Navigator.of(context);
-                      navigator.pushReplacement(
-                        MaterialPageRoute(
-                          builder: (context) => SignupScreen(
-                            onAuthenticated: () {
-                              navigator.pushAndRemoveUntil(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      const JourneyHubScreen(initialIndex: 0),
-                                ),
-                                (route) => false,
-                              );
-                            },
-                          ),
-                        ),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF6B4FA1),
-                      foregroundColor: Colors.white,
-                      elevation: 4,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: const Text(
-                      'Get Started',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
+                  const SizedBox(height: 32),
+                  const Text(
+                    'GlowHabit',
+                    style: TextStyle(
+                      fontSize: 36,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      letterSpacing: 1.5,
                     ),
                   ),
-                ),
-                const SizedBox(height: 32),
-              ],
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Skincare Tracker\n& Analysis Hub',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Color(0xFFD0C4E8),
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 38),
+                  if (onRetry == null || isBusy)
+                    const SizedBox(
+                      height: 26,
+                      width: 26,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: Color(0xFFFFD700),
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Color(0xFFD0C4E8)),
+                  ),
+                  if (onRetry != null) ...[
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: onRetry,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFD700),
+                        foregroundColor: const Color(0xFF1E1236),
+                      ),
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                  if (onLogout != null)
+                    TextButton(
+                      onPressed: onLogout,
+                      child: const Text(
+                        'Log out',
+                        style: TextStyle(color: Colors.white),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -226,24 +342,18 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
   ),
 ];
 
-  void _handleLogout() {
-    context.read<SkinAnalysisProvider>().resetQuiz();
-    final navigator = Navigator.of(context);
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (context) => SignupScreen(
-          onAuthenticated: () {
-            navigator.pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (_) => const JourneyHubScreen(initialIndex: 0),
-              ),
-              (route) => false,
-            );
-          },
-        ),
-      ),
-      (route) => false,
-    );
+  // A legacy callback used by Profile/Settings. The root auth listener
+  // handles routing, so there is no push to the sign-up screen.
+  Future<void> _handleLogout() async {
+    if (FirebaseAuth.instance.currentUser == null) return;
+    try {
+      await AuthService().signOut();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to log out. Please try again.')),
+      );
+    }
   }
 
   @override

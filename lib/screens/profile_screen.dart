@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../provider/subscription_provider.dart';
 import '../services/user_profile_service.dart';
+import '../services/auth_service.dart';
 import 'pro_screen.dart';
 import 'edit_profile_screen.dart';
 import 'diagnostic_history_screen.dart';
@@ -34,31 +35,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   final UserProfileService _userProfileService =
       UserProfileService();
-
-
-  @override
-  void initState() {
-    super.initState();
-
-    _createUserProfile();
-  }
-
-
-  Future<void> _createUserProfile() async {
-
-    if (FirebaseAuth.instance.currentUser == null) {
-      return;
-    }
-
-    try {
-
-      await _userProfileService.createOrUpdateUserProfile();
-
-    } catch (error) {
-
-      debugPrint('Profile creation error: $error');
-    }
-  }
 
 
   @override
@@ -620,12 +596,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
 
 
-    if (confirm != true) return;
+    if (confirm != true || !context.mounted) return;
 
 
     try {
 
-      await FirebaseAuth.instance.signOut();
+      await AuthService().signOut();
 
       if (!context.mounted) return;
 
@@ -641,7 +617,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       }
 
-    } on FirebaseAuthException catch (error) {
+    } catch (error) {
 
       if (!context.mounted) return;
 
@@ -649,7 +625,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         SnackBar(
           content: Text(
-            error.message ?? 'Unable to log out.',
+            error is FirebaseAuthException
+                ? (error.message ?? 'Unable to log out.')
+                : 'Unable to log out. Please try again.',
           ),
         ),
       );

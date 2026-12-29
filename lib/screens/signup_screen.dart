@@ -1,11 +1,20 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../services/auth_service.dart';
 
+// Original class/file name retained so existing imports still compile.
+// First-time users and returning users share the same Google sign-in screen.
 class SignupScreen extends StatefulWidget {
-  const SignupScreen({super.key, this.onAuthenticated, this.initialIsLogin = false});
+  const SignupScreen({
+    super.key,
+    this.onAuthenticated,
+    this.initialIsLogin = false,
+  });
 
+  // Compatibility for any older navigation code. The new app's root
+  // Auth Gate reacts to Firebase directly and does not need this callback.
   final VoidCallback? onAuthenticated;
   final bool initialIsLogin;
 
@@ -14,82 +23,42 @@ class SignupScreen extends StatefulWidget {
 }
 
 class _SignupScreenState extends State<SignupScreen> {
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  late bool _isLogin;
-  bool _isPasswordVisible = false;
+  static const _gold = Color(0xFFFFD700);
+  static const _lavender = Color(0xFFD0C4E8);
+
+  final AuthService _authService = AuthService();
   bool _isLoading = false;
-  bool _isGoogleLoading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _isLogin = widget.initialIsLogin;
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _passwordController.dispose();
-    super.dispose();
-  }
-
-  void _finishAuthentication() {
-    if (widget.onAuthenticated != null) {
-      widget.onAuthenticated!();
-    } else if (Navigator.canPop(context)) {
-      Navigator.pop(context, true);
-    }
-  }
-
-  Future<void> _submit() async {
-    final name = _nameController.text.trim();
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-
-    if ((!_isLogin && name.isEmpty) || email.isEmpty || password.isEmpty) {
-      _showMessage('Please fill in all fields.');
-      return;
-    }
-
-    setState(() => _isLoading = true);
-    try {
-      if (_isLogin) {
-        await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
-      } else {
-        final credential = await FirebaseAuth.instance
-            .createUserWithEmailAndPassword(email: email, password: password);
-        await credential.user?.updateDisplayName(name);
-      }
-      if (!mounted) return;
-      _finishAuthentication();
-    } on FirebaseAuthException catch (error) {
-      if (!mounted) return;
-      _showMessage(error.message ?? 'Authentication failed.');
-    } catch (error) {
-      if (!mounted) return;
-      _showMessage('Authentication failed: $error');
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
 
   Future<void> _handleGoogleSignIn() async {
-    setState(() => _isGoogleLoading = true);
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+
     try {
-      await AuthService().signInWithGoogle();
+      await _authService.signInWithGoogle();
       if (!mounted) return;
-      _finishAuthentication();
+      // No navigation is needed here for the new Auth Gate.
+      widget.onAuthenticated?.call();
+    } on GoogleSignInException catch (error) {
+      if (!mounted) return;
+      if (error.code != GoogleSignInExceptionCode.canceled) {
+        debugPrint('Google Sign-In failed: $error');
+        _showMessage('Unable to continue with Google. Please try again.');
+      }
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      if (error.code != 'popup-closed-by-user' &&
+          error.code != 'cancelled-popup-request') {
+        debugPrint('Firebase sign-in failed: ${error.code}');
+        _showMessage(error.message ?? 'Unable to sign in. Please try again.');
+      }
     } catch (error) {
       if (!mounted) return;
-      _showMessage('Google Sign-In failed: $error');
+      debugPrint('Sign-in failed: $error');
+      _showMessage('Unable to sign in. Please try again.');
     } finally {
-      if (mounted) setState(() => _isGoogleLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -101,279 +70,271 @@ class _SignupScreenState extends State<SignupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const purple = Color(0xFF351A46);
     return Scaffold(
-      backgroundColor: purple,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 11),
-              child: const Column(
-                children: [
-                  Text(
-                    'GlowHabit',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFFFE7A8),
-                    ),
+      backgroundColor: const Color(0xFF170D28),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF36205C),
+              Color(0xFF23143E),
+              Color(0xFF170D28),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: constraints.maxHeight,
                   ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Your Skin, Your Glow',
-                    style: TextStyle(
-                      color: Color(0xFFFFE7A8),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
-                ),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildTabs(purple),
-                      const SizedBox(height: 16),
-                      Text(
-                        _isLogin ? 'Welcome Back' : 'Create Account',
-                        style: const TextStyle(
-                          color: Color(0xFF171717),
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        _isLogin
-                            ? 'Login to continue your skincare journey.'
-                            : 'Start your skincare journey with GlowHabit.',
-                        style: const TextStyle(
-                          color: Color(0xFF777777),
-                          fontSize: 14,
-                          height: 1.3,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      if (!_isLogin) ...[
-                        _fieldLabel('Full Name'),
-                        const SizedBox(height: 5),
-                        TextField(
-                          controller: _nameController,
-                          textCapitalization: TextCapitalization.words,
-                          textInputAction: TextInputAction.next,
-                          decoration: _inputDecoration(),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      _fieldLabel('Email Address'),
-                      const SizedBox(height: 5),
-                      TextField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        decoration: _inputDecoration(),
-                      ),
-                      const SizedBox(height: 12),
-                      _fieldLabel('Password'),
-                      const SizedBox(height: 5),
-                      TextField(
-                        controller: _passwordController,
-                        obscureText: !_isPasswordVisible,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _submit(),
-                        decoration: _inputDecoration(
-                          suffixIcon: IconButton(
-                            tooltip: _isPasswordVisible
-                                ? 'Hide password'
-                                : 'Show password',
-                            onPressed: () => setState(() {
-                              _isPasswordVisible = !_isPasswordVisible;
-                            }),
-                            icon: Icon(
-                              _isPasswordVisible
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                              size: 19,
-                              color: const Color(0xFF777777),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(28, 36, 28, 30),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const _GlowEmblem(),
+                            const SizedBox(height: 24),
+                            const Text(
+                              'GlowHabit',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: _gold,
+                                fontSize: 34,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.8,
+                              ),
                             ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _submit,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: purple,
-                            foregroundColor: Colors.white,
-                            disabledBackgroundColor: purple.withValues(alpha: .6),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Your skin, your glow.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: _lavender,
+                                fontSize: 15,
+                                letterSpacing: 0.3,
+                              ),
                             ),
-                          ),
-                          child: _isLoading
-                              ? const SizedBox(
-                                  width: 22,
-                                  height: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Text(
-                                  _isLogin ? 'Login' : 'Create Account',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
+                            const SizedBox(height: 38),
+                            const Text(
+                              'Start your\nglow journey.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 34,
+                                height: 1.13,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -1,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            const Text(
+                              'Build your daily skincare routine, track your '
+                              'products and understand your skin.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: _lavender,
+                                fontSize: 15,
+                                height: 1.55,
+                              ),
+                            ),
+                            const SizedBox(height: 30),
+                            const _FeatureStrip(),
+                            const SizedBox(height: 34),
+                            SizedBox(
+                              height: 58,
+                              child: ElevatedButton(
+                                onPressed:
+                                    _isLoading ? null : _handleGoogleSignIn,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: const Color(0xFF211532),
+                                  disabledBackgroundColor:
+                                      const Color(0xFFE9E2F1),
+                                  disabledForegroundColor:
+                                      const Color(0xFF625472),
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
                                   ),
                                 ),
+                                child: _isLoading
+                                    ? const Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          SizedBox(
+                                            width: 20,
+                                            height: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2.2,
+                                              color: Color(0xFF6B4FA1),
+                                            ),
+                                          ),
+                                          SizedBox(width: 12),
+                                          Text('Connecting…'),
+                                        ],
+                                      )
+                                    : const Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            'G',
+                                            style: TextStyle(
+                                              color: Color(0xFF4285F4),
+                                              fontSize: 23,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                          SizedBox(width: 12),
+                                          Flexible(
+                                            child: Text(
+                                              'Continue with Google',
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 17),
+                            const Text(
+                              'One account for your skincare journey.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: _lavender,
+                                fontSize: 12,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      const Row(
-                        children: [
-                          Expanded(child: Divider(color: Color(0xFFE0E0E0))),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 10),
-                            child: Text(
-                              'OR',
-                              style: TextStyle(color: Color(0xFF777777)),
-                            ),
-                          ),
-                          Expanded(child: Divider(color: Color(0xFFE0E0E0))),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: OutlinedButton(
-                          onPressed: _isGoogleLoading ? null : _handleGoogleSignIn,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF171717),
-                            side: const BorderSide(color: Color(0xFFE0E0E0)),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                          child: _isGoogleLoading
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Text(
-                                      'G',
-                                      style: TextStyle(
-                                        color: Color(0xFF4285F4),
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                    SizedBox(width: 10),
-                                    Text(
-                                      'Continue with Google',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTabs(Color purple) {
-    return Container(
-      height: 34,
-      padding: const EdgeInsets.all(2),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF4F4F4),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _tab('Sign Up', false, purple),
-          _tab('Login', true, purple),
-        ],
-      ),
-    );
-  }
-
-  Widget _tab(String label, bool loginTab, Color purple) {
-    final selected = _isLogin == loginTab;
-    return GestureDetector(
-      onTap: () => setState(() => _isLogin = loginTab),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: selected ? const Color(0xFF171717) : const Color(0xFF888888),
-            fontSize: 14,
-            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              );
+            },
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _fieldLabel(String label) => Text(
-        label,
-        style: const TextStyle(
-          color: Color(0xFF666666),
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
-      );
+class _GlowEmblem extends StatelessWidget {
+  const _GlowEmblem();
 
-  InputDecoration _inputDecoration({Widget? suffixIcon}) => InputDecoration(
-        filled: true,
-        fillColor: const Color(0xFFEEEEEE),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-        suffixIcon: suffixIcon,
-        suffixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(7),
-          borderSide: const BorderSide(color: Color(0xFFD2D2D2)),
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Container(
+        width: 118,
+        height: 118,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFF70548F)),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x336B4FA1),
+              blurRadius: 34,
+              spreadRadius: 9,
+            ),
+          ],
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(7),
-          borderSide: const BorderSide(color: Color(0xFF351A46), width: 1.3),
+        child: Container(
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              colors: [Color(0xFF7252AA), Color(0xFF422B68)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: const Icon(
+            Icons.auto_awesome_rounded,
+            size: 48,
+            color: Color(0xFFFFD700),
+          ),
         ),
-      );
+      ),
+    );
+  }
+}
+
+class _FeatureStrip extends StatelessWidget {
+  const _FeatureStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.055),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: const Color(0xFF51376F)),
+      ),
+      child: const Row(
+        children: [
+          Expanded(
+            child: _Feature(
+              icon: Icons.check_circle_outline_rounded,
+              label: 'Routine',
+            ),
+          ),
+          Expanded(
+            child: _Feature(
+              icon: Icons.inventory_2_outlined,
+              label: 'Shelf',
+            ),
+          ),
+          Expanded(
+            child: _Feature(
+              icon: Icons.insights_rounded,
+              label: 'Analysis',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Feature extends StatelessWidget {
+  const _Feature({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Icon(icon, color: const Color(0xFFFFD700), size: 25),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Color(0xFFD0C4E8),
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+  }
 }
