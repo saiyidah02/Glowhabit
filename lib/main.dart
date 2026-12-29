@@ -11,7 +11,9 @@ import 'screens/pro_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/vanity_shelf_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-
+import 'provider/skin_analysis_provider.dart';
+import 'screens/skin_quiz_screen.dart';
+import 'screens/skin_result_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,12 +24,13 @@ void main() async {
 
   runApp(
     MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
-        ChangeNotifierProvider(create: (_) => VanityShelfProvider()),
-      ],
-      child: const GlowHabitApp(),
-    ),
+  providers: [
+    ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
+    ChangeNotifierProvider(create: (_) => VanityShelfProvider()),
+    ChangeNotifierProvider(create: (_) => SkinAnalysisProvider()),
+  ],
+  child: const GlowHabitApp(),
+),
   );
 }
 
@@ -197,21 +200,35 @@ class _JourneyHubScreenState extends State<JourneyHubScreen> {
   }
 
   late final List<Widget> _screens = [
+  HomeDashboardScreen(
+    onViewShelf: () => setState(() => _currentIndex = 1),
+  ),
 
-    HomeDashboardScreen(onViewShelf: () => setState(() => _currentIndex = 1)),
-    const VanityShelfScreen(),
-    const DailyDiaryScreen(),
-    const SmartQuizScreen(),
-    const ProScreen(),
-    const DiagnosticResultPlaceholder(),
+  const VanityShelfScreen(),
 
-    ProfileScreen(
-      onLogout: _handleLogout,
-    ),
+  const DailyDiaryScreen(),
 
-  ];
+  SkinQuizScreen(
+    onViewResult: () {
+      setState(() => _currentIndex = 5);
+    },
+  ),
+
+  const ProScreen(),
+
+  SkinResultScreen(
+    onRetakeQuiz: () {
+      setState(() => _currentIndex = 3);
+    },
+  ),
+
+  ProfileScreen(
+    onLogout: _handleLogout,
+  ),
+];
 
   void _handleLogout() {
+    context.read<SkinAnalysisProvider>().resetQuiz();
     final navigator = Navigator.of(context);
     navigator.pushAndRemoveUntil(
       MaterialPageRoute(
