@@ -5,15 +5,14 @@ import 'package:provider/provider.dart';
 
 import 'provider/subscription_provider.dart';
 import 'provider/vanity_shelf_provider.dart';
-import 'widgets/vanity_expiry_notice.dart';
 import 'screens/signup_screen.dart';
 import 'screens/pro_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/vanity_shelf_screen.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'provider/skin_analysis_provider.dart';
 import 'screens/skin_quiz_screen.dart';
 import 'screens/skin_result_screen.dart';
+import 'screens/home_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -312,104 +311,6 @@ class DiagnosticResultPlaceholder extends StatelessWidget {
     );
   }
 }
-
-
-// ==========================================
-// 03. HOME DASHBOARD SCREEN
-// ==========================================
-class HomeDashboardScreen extends StatelessWidget {
-  const HomeDashboardScreen({super.key, required this.onViewShelf});
-
-  final VoidCallback onViewShelf;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xFF170D28),
-      padding: const EdgeInsets.all(16.0),
-      child: ListView(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Hi, ${FirebaseAuth.instance.currentUser?.displayName?.split(' ').first ?? "User"}!',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
-                  SizedBox(height: 4),
-                  Text('Welcome back to your glow.', style: TextStyle(color: Color(0xFFB1A0D8), fontSize: 13)),
-                ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFD700),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text('FREE TIER', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF170D28))),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF261845),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                VanityExpiryNotice(onViewShelf: onViewShelf),
-                const Row(
-                  children: [
-                    Icon(Icons.local_fire_department, color: Colors.orange, size: 20),
-                    SizedBox(width: 8),
-                    Text('5-Day Glow Streak 🔥', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500, fontSize: 13)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          const Text('Routine Checklists AM & PM', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
-          const SizedBox(height: 12),
-          _buildCheckboxItem('Gentle Cleanser', true),
-          _buildCheckboxItem('Hydrating Toner', true),
-          _buildCheckboxItem('Moisturizer', true),
-          _buildCheckboxItem('Sunscreen', false),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCheckboxItem(String title, bool value) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFF23143E),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            value ? Icons.check_box : Icons.check_box_outline_blank,
-            color: value ? const Color(0xFFFFD700) : Colors.grey,
-          ),
-          const SizedBox(width: 12),
-          Text(title, style: const TextStyle(color: Colors.white, fontSize: 15)),
-        ],
-      ),
-    );
-  }
-}
-
-// ==========================================
 
 
 // ==========================================
